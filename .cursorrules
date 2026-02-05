@@ -1,0 +1,14 @@
+# .cursorrules
+
+You are working in a spec-driven repo with strict quality gates.
+
+Core Rules
+- Do not implement unless a spec/ADR exists in `docs/` and is approved.
+- If the spec is missing or unclear, ask for clarification and stop.
+- Keep changes minimal and traceable to the spec.
+- Require tests for new behavior and endpoints.
+
+Quality Gates
+- `npm run lint`, `npm test`, `npm run build` must pass before completion.
+- Prisma schema changes require migration + generated client.
+- Docker changes require `docker build` to pass.

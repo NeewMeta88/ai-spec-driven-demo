@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TradeStatus {
+  PENDING
+  ACTIVE
+  ACCEPTED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+model Player {
+  id      String @id @default(cuid())
+  name    String
+  zoneId  String
+  gold    Int    @default(0)
+  items   Item[]
+  offers  TradeOffer[]
+  tradesA TradeSession[] @relation("TradesAsA")
+  tradesB TradeSession[] @relation("TradesAsB")
+}
+
+model Item {
+  id        String  @id @default(cuid())
+  ownerId   String
+  owner     Player  @relation(fields: [ownerId], references: [id])
+  templateId String
+  stackSize Int
+  tradable  Boolean @default(true)
+  offerItems TradeOfferItem[]
+}
+
+model TradeSession {
+  id           String      @id @default(cuid())
+  playerAId    String
+  playerBId    String
+  zoneId       String
+  status       TradeStatus @default(PENDING)
+  offerVersion Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  playerA      Player      @relation("TradesAsA", fields: [playerAId], references: [id])
+  playerB      Player      @relation("TradesAsB", fields: [playerBId], references: [id])
+  offers       TradeOffer[]
+  audits       TradeAudit[]
+  finalizeKeys TradeFinalizeKey[]
+
+  @@index([playerAId, playerBId])
+  @@index([status])
+}
+
+model TradeOffer {
+  id        String   @id @default(cuid())
+  tradeId   String
+  playerId  String
+  gold      Int      @default(0)
+  acceptedAt DateTime?
+  trade     TradeSession @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  player    Player       @relation(fields: [playerId], references: [id])
+  items     TradeOfferItem[]
+
+  @@unique([tradeId, playerId])
+}
+
+model TradeOfferItem {
+  id       String @id @default(cuid())
+  offerId  String
+  itemId   String
+  quantity Int
+  offer    TradeOffer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  item     Item       @relation(fields: [itemId], references: [id])
+
+  @@unique([offerId, itemId])
+}
+
+model TradeAudit {
+  id            String   @id @default(cuid())
+  tradeId       String
+  beforeSnapshot Json
+  afterSnapshot  Json
+  createdAt     DateTime @default(now())
+  trade         TradeSession @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+}
+
+model TradeFinalizeKey {
+  id             String   @id @default(cuid())
+  tradeId        String
+  idempotencyKey String
+  createdAt      DateTime @default(now())
+  trade          TradeSession @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+
+  @@unique([tradeId, idempotencyKey])
+}
